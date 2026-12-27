@@ -23,6 +23,7 @@ from dataclasses import dataclass
 from urllib.parse import urlparse
 
 from signals import check_robots, check_schema, check_rendering
+from onsite_readiness import pruefe_onsite_readiness
 from befund import baue_befund, signal_kurzzeile, schema_betriebstyp
 from befund_pdf import erzeuge_kurzbefund_pdf
 from mailer import sende_update_zweite_messung, sende_update_gratis_top
@@ -103,6 +104,7 @@ def pruefe_und_update_eintrag(
     retry: int = 1,
     sleep_fn=time.sleep,
     _checks=None,
+    _onsite=None,
     _pdf=erzeuge_kurzbefund_pdf,
     _sender=sende_update_zweite_messung,
     _sender_top=sende_update_gratis_top,
@@ -116,6 +118,9 @@ def pruefe_und_update_eintrag(
     bei Versandfehler (die Register-Historie zeigt vereinzelte SMTP-Timeouts).
     """
     cr, cs, crend = (_checks if _checks else (check_robots, check_schema, check_rendering))
+    # Standard-Onsite-Prüfung zur Laufzeit auflösen (nicht als Default-Arg),
+    # damit sie injizier- und in Tests mockbar bleibt.
+    onsite_fn = _onsite if _onsite is not None else pruefe_onsite_readiness
     dom = _domain(e.website)
     bt = schema_betriebstyp(e.typ)
 
@@ -123,7 +128,14 @@ def pruefe_und_update_eintrag(
         s1 = cr(dom)
         s2 = cs(dom, betriebstyp=bt)
         s3 = crend(dom)
-        befund = baue_befund(s1, s2, s3, betriebstyp=bt)
+        # On-site-Readiness (eigene Website, aus strukturierten Daten; kein
+        # Google-Call). Ein Fehler hier darf die Messung nie kippen -> defensiv
+        # auf None, dann verhält sich baue_befund wie ohne Flag.
+        try:
+            onsite = onsite_fn(dom)
+        except Exception:
+            onsite = None
+        befund = baue_befund(s1, s2, s3, betriebstyp=bt, onsite=onsite)
     except Exception as exc:
         return EintragErgebnis(e, status="fehler",
                                detail=f"Messung fehlgeschlagen: {type(exc).__name__}: {exc}")

@@ -3,9 +3,21 @@ import sys
 from pathlib import Path
 from types import SimpleNamespace
 
+import pytest
+
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import zweite_messung as zm                     # noqa: E402
+from onsite_readiness import OnsiteReadiness     # noqa: E402
+
+
+@pytest.fixture(autouse=True)
+def _kein_netz_onsite(monkeypatch):
+    """Standard-Onsite-Prüfung macht sonst einen echten HTTP-Abruf. Für alle
+    Tests, die keinen eigenen _onsite-Stub übergeben, hier netzfrei auf
+    „nichts geprüft" setzen (verhält sich dann wie vor dem Flag)."""
+    monkeypatch.setattr(zm, "pruefe_onsite_readiness",
+                        lambda dom: OnsiteReadiness(geprueft=False))
 
 
 def _res(status, reason="Grund"):
@@ -173,3 +185,45 @@ def test_batch_fehler_bricht_nicht_ab_und_zaehlt_richtig():
     assert len(erg.versendet) == 1 and erg.versendet[0].eintrag.betrieb == "A"
     assert len(erg.uebersprungen) == 1 and erg.uebersprungen[0].eintrag.betrieb == "B"
     assert len(erg.parse_fehler) == 1
+
+
+# ── On-site-Readiness-Flag in der 2.-Messung ──
+
+def test_onsite_flag_erreicht_mail_und_pdf():
+    """Fehlt die maschinenlesbare Bewertung, muss der On-site-Haken im Befund
+    landen, den Sender (Mail) und PDF bekommen — über denselben Pfad wie die
+    Grundsignal-Haken (appetizer_hebel)."""
+    from befund import appetizer_hebel
+    captured = {}
+
+    def cap_sender(lead, befund, pdf, secrets=None):
+        captured["befund"] = befund
+        return (True, "")
+
+    onsite = lambda dom: OnsiteReadiness(geprueft=True,
+                                         rating_maschinenlesbar=False,
+                                         nap_als_einheit=True)
+    e = zm.BatchEintrag("Hotel X", "Ort", "hotel-x.at", "Hotel (3–4 Sterne)", "a@b.at")
+    r = zm.pruefe_und_update_eintrag(
+        e, _checks=_checks("GRÜN", "ROT", "GRÜN"),   # -> Gesamt GELB, Standardmail
+        _onsite=onsite, _pdf=_pdf_stub, _sender=cap_sender,
+    )
+    assert r.status == "versendet"
+    hebel = appetizer_hebel(captured["befund"])
+    assert any("Bewertung" in h for h in hebel)
+
+
+def test_onsite_fehler_kippt_eintrag_nicht():
+    """Ein Fehler in der Onsite-Prüfung darf die Messung nie zum Fehler-Status
+    kippen — der Eintrag läuft normal weiter (defensiv auf None)."""
+    def onsite_boom(dom):
+        raise RuntimeError("Onsite-Netzfehler")
+
+    e = zm.BatchEintrag("Hotel X", "Ort", "hotel-x.at", "Hotel (3–4 Sterne)", "a@b.at")
+    r = zm.pruefe_und_update_eintrag(
+        e, nur_pruefen=True, _checks=_checks("GRÜN", "ROT", "GRÜN"),
+        _onsite=onsite_boom, _pdf=_pdf_stub,
+        _sender=lambda *a, **k: (True, ""),
+    )
+    assert r.status == "bereit"       # nicht "fehler"
+    assert r.ampel == "GELB"
