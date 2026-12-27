@@ -12,6 +12,7 @@ from sheets import SHEET_ID, get_sheet, schreibe_lead
 
 # Gemeinsame Prüf-Logik (Signale 1-3, übernommen aus geo-radar — siehe signals/__init__.py)
 from signals import check_robots, check_schema, check_rendering
+from onsite_readiness import pruefe_onsite_readiness
 from befund import baue_befund, signal_kurzzeile, appetizer_hebel, AMPEL_FARBEN, AMPEL_SYMBOL, schema_betriebstyp, BETRIEBSTYP_OPTIONEN
 from befund_pdf import erzeuge_kurzbefund_pdf
 from mailer import sende_kurzbefund, smtp_status, sende_testmail
@@ -496,7 +497,13 @@ if not st.session_state["analyse_done"]:
             s2 = check_schema(domain, betriebstyp=schema_betriebstyp(typ))
             status.info("🔍 Signal 3/3: Maschinenlesbarkeit der Startseite…")
             s3 = check_rendering(domain)
-            befund = baue_befund(s1, s2, s3, betriebstyp=schema_betriebstyp(typ))
+            # On-site-Readiness (eigene Website, aus strukturierten Daten; kein
+            # Google-Call). Ein Fehler darf den Befund nie kippen -> defensiv.
+            try:
+                onsite = pruefe_onsite_readiness(domain)
+            except Exception:
+                onsite = None
+            befund = baue_befund(s1, s2, s3, betriebstyp=schema_betriebstyp(typ), onsite=onsite)
 
             status.info("🔍 Ergänzende technische Checkpunkte…")
             facts  = check_website(website)
@@ -686,7 +693,7 @@ if st.session_state["analyse_done"] and st.session_state["result"]:
     # bleibt dem bezahlten Paket vorbehalten. Deckungsgleich mit Mail + PDF.
     hebel = appetizer_hebel(befund)
     if hebel:
-        st.markdown("##### 🚦 Wo Ihre drei Grundsignale noch Potenzial haben")
+        st.markdown("##### 🚦 Wo Ihre KI-Sichtbarkeit noch Potenzial hat")
         empf_html = "".join(
             f'<div class="quickwin-card qw-hoch">'
             f'<div class="qw-titel">{i}. {e}</div>'

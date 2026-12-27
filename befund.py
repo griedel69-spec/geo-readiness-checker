@@ -153,20 +153,54 @@ _APPETIZER = {
 }
 
 
+# On-site-Readiness-Haken (eigene Website, aus strukturierten Daten; kein
+# Google-Call). Wie die Grundsignal-Appetizer: wunder Punkt + Folge, KEIN
+# Rezept. Siehe onsite_readiness.py.
+_APPETIZER_ONSITE = {
+    "rating": "Auf Ihrer Website ist keine maschinenlesbare Bewertung "
+              "hinterlegt — KI-Systeme können Ihre Gästezufriedenheit so nicht "
+              "direkt aus Ihren eigenen Daten ablesen und seltener belegt "
+              "empfehlen.",
+    "nap": "Name, Adresse und Telefon liegen nicht als eine zusammengehörige, "
+           "maschinenlesbare Betriebs-Identität vor — ein Risiko, dass "
+           "KI-Systeme Ihren Betrieb verwechseln oder falsch verorten.",
+}
+
+
+def onsite_appetizer(readiness, s2_status: str | None = None) -> list:
+    """Appetizer-Haken aus der On-site-Readiness (eigene Website). Nur wenn
+    tatsächlich geprüft wurde (sonst nichts — „Null Halluzination").
+
+    Der Bewertungs-Haken ist genuin neu (kein Grundsignal prüft eine
+    AggregateRating). Der NAP-Haken überschneidet sich mit Signal 2 und wird
+    nur gezeigt, wenn Signal 2 die Betriebsdaten nicht ohnehin schon flaggt
+    (s2_status == "GRÜN") — sonst stünde zweimal derselbe wunde Punkt da."""
+    if readiness is None or not getattr(readiness, "geprueft", False):
+        return []
+    out = []
+    if readiness.rating_maschinenlesbar is False:
+        out.append(_APPETIZER_ONSITE["rating"])
+    if readiness.nap_als_einheit is False and (s2_status == "GRÜN"):
+        out.append(_APPETIZER_ONSITE["nap"])
+    return out
+
+
 def appetizer_hebel(befund: dict) -> list:
     """Appetizer-Zeilen (wunder Punkt + Folge, KEIN Rezept) je nicht-grünem
     Signal, in Signalreihenfolge — für die kostenlosen Ausgaben. Gegenstück zu
     ``befund["empfehlungen"]`` (dem vollen Rezept), das dem bezahlten Produkt
-    vorbehalten bleibt."""
+    vorbehalten bleibt. Die On-site-Readiness-Haken (eigene Website) hängen
+    hinten an, damit App, PDF und Mail deckungsgleich bleiben."""
     out = []
     for s in befund["signale"]:
         t = _APPETIZER.get((s["key"], s["status"]))
         if t:
             out.append(t)
+    out.extend(befund.get("onsite_hebel", []))
     return out
 
 
-def baue_befund(s1, s2, s3, betriebstyp: str = "unterkunft") -> dict:
+def baue_befund(s1, s2, s3, betriebstyp: str = "unterkunft", onsite=None) -> dict:
     """
     Nimmt RobotsResult, SchemaResult, RenderingResult und liefert ein
     einheitliches Befund-Dict für Anzeige, PDF und Mail.
@@ -174,6 +208,11 @@ def baue_befund(s1, s2, s3, betriebstyp: str = "unterkunft") -> dict:
     betriebstyp ("unterkunft"|"ausflugsziel") steuert nur die Formulierung der
     Signal-2-ROT-Empfehlung (Lodging- vs. Attraktions-Auszeichnung); er wird
     über befund.schema_betriebstyp() aus dem Formular-Typ abgeleitet.
+
+    onsite (OnsiteReadiness | None): optionale On-site-Readiness-Prüfung der
+    eigenen Website (onsite_readiness.pruefe_onsite_readiness). Reines
+    Pass-through — baue_befund bleibt netz-frei. None (Default) => Verhalten
+    unverändert gegenüber vor dieser Erweiterung.
     """
     signale = []
     for key, res in (("s1", s1), ("s2", s2), ("s3", s3)):
@@ -185,6 +224,9 @@ def baue_befund(s1, s2, s3, betriebstyp: str = "unterkunft") -> dict:
         })
 
     overall = compute_overall([s["status"] for s in signale])
+
+    s2_status = next((s["status"] for s in signale if s["key"] == "s2"), None)
+    onsite_hebel = onsite_appetizer(onsite, s2_status)
 
     empfehlungen = []
     for s in signale:
@@ -202,6 +244,7 @@ def baue_befund(s1, s2, s3, betriebstyp: str = "unterkunft") -> dict:
         "klartext": GESAMT_KLARTEXT[overall],
         "signale": signale,
         "empfehlungen": empfehlungen,
+        "onsite_hebel": onsite_hebel,
         "verkaufsbruecke": overall in ("GELB", "ROT"),
     }
 
