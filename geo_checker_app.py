@@ -793,13 +793,13 @@ if st.session_state["analyse_done"] and st.session_state["result"]:
             Bewertungen/Reputation und die Konsistenz Ihrer Kontaktdaten (NAP).
           </p>
           <p>
-            Das <strong>GEO-Optimierungspaket Professional (€ 99)</strong> setzt die oben
+            Das <strong>GEO-Optimierungspaket Professional (€ 390)</strong> setzt die oben
             genannten technischen Maßnahmen in 8 fertige Bausteine um: Schema-Steckbrief, FAQ,
             Startseiten-Überschrift, USP-Box, lokale Keywords, Google-Business-Text,
             Meta-Descriptions und ein neuer „Über uns"-Text — geliefert innerhalb von
             24 Stunden, ohne technisches Vorwissen.
           </p>
-          <p style="font-size:13px;opacity:0.7;">Einmalig € 99 · kein Abo · Upgrade auf ReviewRadar möglich</p>
+          <p style="font-size:13px;opacity:0.7;">Einmalig € 390 · kein Abo · Upgrade auf ReviewRadar möglich</p>
         </div>
         """, unsafe_allow_html=True)
     else:
