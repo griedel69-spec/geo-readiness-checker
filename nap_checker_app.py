@@ -284,7 +284,7 @@ if run:
     ca, cb = st.columns(2)
     with ca:
         with st.container(border=True):
-            st.markdown("**📦 GEO-Optimierungspaket — € 149**")
+            st.markdown("**📦 GEO-Optimierungspaket — € 390**")
             st.markdown("FAQ, H1, USP, Keywords, Google Business Text, Meta-Descriptions — fertig in 24h.")
             st.link_button("Jetzt bestellen →", "https://gernot-riedel.com", use_container_width=True)
     with cb:

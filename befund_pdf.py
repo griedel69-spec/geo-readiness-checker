@@ -148,7 +148,7 @@ def erzeuge_kurzbefund_pdf(lead: dict, befund: dict) -> bytes:
             'Eine GRÜN-Bewertung ist erst mit dem vollständigen, kostenpflichtigen GEO-Check '
             'möglich — er bewertet zusätzlich Google-Business-Profil, Bewertungen/Reputation '
             'und NAP-Konsistenz.<br/><br/>'
-            '<b>GEO-Optimierungspaket Professional — € 99:</b> Wir setzen die genannten '
+            '<b>GEO-Optimierungspaket Professional — € 390:</b> Wir setzen die genannten '
             'technischen Punkte in 8 fertige Bausteine um (Schema-Steckbrief, FAQ, '
             'Startseiten-Überschrift, USP-Box, lokale Keywords, Google-Business-Text, '
             'Meta-Descriptions und ein neuer "Über uns"-Text) — geliefert innerhalb von '

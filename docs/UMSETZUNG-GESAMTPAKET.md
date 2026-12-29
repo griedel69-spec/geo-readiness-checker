@@ -35,7 +35,7 @@ der Testcommit dafür — wenn er automatisch deployed, funktioniert's wieder.
 gelöst). Seiten-Funnel konsistent (GEO-Seite + ReviewRadar-Seite + Seminar
 abgeglichen). Offene Geschäftsentscheidung: Kaufweg bleibt vorerst
 „Reply-to-E-Mail" (kein Checkout) — für Soft Launch okay, Skalierung später.
-Auslieferung des € 149-Pakets: manueller CLI-Lauf via `geo-radar/production.py`
+Auslieferung des € 390-Pakets: manueller CLI-Lauf via `geo-radar/production.py`
 (8 Bausteine inkl. Schema-Steckbrief) — funktioniert, Automatisierung = P2.
 
 **Wichtig — NICHT löschen:** `nap_checker_app.py` ist die Quelldatei des
@@ -67,7 +67,7 @@ sofort brechen. Bewusst behalten (Entscheidung Gernot, 22.07.2026).
    ohne Punktwert weiter.
 3. **Kurz-Befund-PDF** (`befund_pdf.py`, reportlab, 1 Seite, gebrandet) wird
    nach jeder Analyse erzeugt: Ampel, drei Prüfbereiche mit Beleg,
-   Maßnahmen, bei GELB/ROT Verkaufs-Brücke (€ 149-Paket).
+   Maßnahmen, bei GELB/ROT Verkaufs-Brücke (€ 390-Paket).
 4. **Automatischer Mail-Versand** (`mailer.py`): PDF an den Betrieb +
    **Benachrichtigung an Gernot bei jedem Versand** (bei GELB/ROT als
    VERKAUFSCHANCE markiert, PDF hängt mit an). Ohne SMTP-Konfiguration
